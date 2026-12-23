@@ -142,13 +142,16 @@ export const authConfig: NextAuthConfig = {
             // plan. Without this, GitHub users land with 0 credits, no
             // subscription, and a verification banner they cannot clear.
             try {
+                const userId = user.id;
+                if (!userId) return;
+
                 const defaultPlan = await prisma.plan.findFirst({
                     where: { isDefault: true },
                 });
                 const freeCredits = defaultPlan?.credits || 200;
 
                 await prisma.user.update({
-                    where: { id: user.id },
+                    where: { id: userId },
                     data: {
                         emailVerified: new Date(),
                         avatarUrl: user.image ?? undefined,
@@ -159,12 +162,12 @@ export const authConfig: NextAuthConfig = {
 
                 if (defaultPlan) {
                     const existing = await prisma.userSubscription.findUnique({
-                        where: { userId: user.id },
+                        where: { userId },
                     });
                     if (!existing) {
                         await prisma.userSubscription.create({
                             data: {
-                                userId: user.id,
+                                userId,
                                 planId: defaultPlan.id,
                                 status: 'ACTIVE',
                                 provider: 'STRIPE',

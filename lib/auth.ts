@@ -150,7 +150,7 @@ export const authConfig: NextAuthConfig = {
                 await prisma.user.update({
                     where: { id: user.id },
                     data: {
-                        emailVerified: user.emailVerified ?? new Date(),
+                        emailVerified: new Date(),
                         avatarUrl: user.image ?? undefined,
                         credits: freeCredits,
                         lastCreditGrant: new Date(),

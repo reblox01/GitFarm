@@ -14,6 +14,10 @@ export async function sendVerificationEmail(email: string, token: string, name: 
     const verificationUrl = `${APP_URL}/verify-email/${token}`;
 
     if (!process.env.RESEND_API_KEY) {
+        if (process.env.NODE_ENV === 'production') {
+            console.error('RESEND_API_KEY is not set in production. Verification email was not sent.');
+            return { success: false, error: 'Email service is not configured' };
+        }
         console.log('⚠️ RESEND_API_KEY not found. Logging email instead:');
         console.log(`To: ${email}`);
         console.log(`Subject: Verify your ${appName} account`);
@@ -22,7 +26,7 @@ export async function sendVerificationEmail(email: string, token: string, name: 
     }
 
     try {
-        const data = await resend.emails.send({
+        const result = await resend.emails.send({
             from: EMAIL_FROM,
             to: email,
             subject: `Verify your ${appName} account`,
@@ -65,7 +69,15 @@ export async function sendVerificationEmail(email: string, token: string, name: 
             `
         });
 
-        return { success: true, data };
+        // The Resend SDK returns { data, error } and does not throw on API
+        // errors (for example an unverified EMAIL_FROM domain), so the error
+        // must be checked explicitly or failures look like successes.
+        if (result.error) {
+            console.error('Resend rejected verification email:', result.error);
+            return { success: false, error: result.error };
+        }
+
+        return { success: true, data: result.data };
     } catch (error) {
         console.error('Failed to send verification email:', error);
         return { success: false, error };
@@ -78,6 +90,10 @@ export async function sendInvitationEmail(email: string, token: string, inviterN
     const inviteUrl = `${APP_URL}/accept-invite/${token}`;
 
     if (!process.env.RESEND_API_KEY) {
+        if (process.env.NODE_ENV === 'production') {
+            console.error('RESEND_API_KEY is not set in production. Invitation email was not sent.');
+            return { success: false, error: 'Email service is not configured' };
+        }
         console.log('⚠️ RESEND_API_KEY not found. Logging email instead:');
         console.log(`To: ${email}`);
         console.log(`Subject: Invitation to join ${appName} as ${role}`);
@@ -142,6 +158,10 @@ export async function sendPasswordResetEmail(email: string, token: string) {
     const resetLink = `${APP_URL}/reset-password/${token}`;
 
     if (!process.env.RESEND_API_KEY) {
+        if (process.env.NODE_ENV === 'production') {
+            console.error('RESEND_API_KEY is not set in production. Password reset email was not sent.');
+            return { success: false, error: 'Email service is not configured' };
+        }
         console.log('⚠️ RESEND_API_KEY not found. Logging email instead:');
         console.log(`To: ${email}`);
         console.log(`Subject: Reset your password - ${appName}`);
@@ -150,7 +170,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
     }
 
     try {
-        await resend.emails.send({
+        const result = await resend.emails.send({
             from: EMAIL_FROM,
             to: email,
             subject: `Reset your password - ${appName}`,
@@ -187,9 +207,15 @@ export async function sendPasswordResetEmail(email: string, token: string) {
                 </html>
             `
         });
+
+        if (result.error) {
+            console.error('Resend rejected password reset email:', result.error);
+            return { success: false, error: 'Failed to send password reset email' };
+        }
+
         return { success: true };
     } catch (error) {
         console.error('Error sending password reset email:', error);
-        return { error: 'Failed to send password reset email' };
+        return { success: false, error: 'Failed to send password reset email' };
     }
 }

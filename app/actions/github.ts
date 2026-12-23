@@ -92,6 +92,18 @@ export async function disconnectGitHub() {
     }
 
     try {
+        // GitHub-only accounts have no password: disconnecting would lock
+        // the user out of GitFarm entirely.
+        const user = await prisma.user.findUnique({
+            where: { id: session.user.id },
+            select: { password: true },
+        });
+        if (!user?.password) {
+            return {
+                error: 'Set a password first. GitHub is your only sign-in method, disconnecting would lock you out.',
+            };
+        }
+
         await prisma.account.deleteMany({
             where: {
                 userId: session.user.id,

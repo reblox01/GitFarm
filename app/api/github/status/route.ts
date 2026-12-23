@@ -48,12 +48,24 @@ export async function GET() {
                     avatarUrl: githubUser.avatar_url,
                 });
             }
+
+            // A stored token GitHub rejects (revoked, rotated, or missing
+            // scopes) is not a connection. Reporting connected here hid
+            // every integration failure behind a green check.
+            if (response.status === 401 || response.status === 403) {
+                return NextResponse.json({
+                    connected: false,
+                    username: null,
+                    reason: 'token_invalid',
+                });
+            }
         } catch (error) {
             console.error('Failed to fetch GitHub user:', error);
         }
 
-        // Fallback if we can't fetch user info but token exists
-        return NextResponse.json({ connected: true, username: null });
+        // Network or GitHub-side failure: token exists but could not be
+        // verified right now.
+        return NextResponse.json({ connected: true, username: null, unverified: true });
     } catch (error) {
         console.error('GitHub status check error:', error);
         return NextResponse.json({ connected: false, username: null }, { status: 500 });

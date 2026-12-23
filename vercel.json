@@ -1,4 +1,5 @@
 {
+    "buildCommand": "./node_modules/.bin/prisma migrate deploy && bun run build",
     "crons": [
         {
             "path": "/api/cron/run-tasks",

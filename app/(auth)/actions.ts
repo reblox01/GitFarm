@@ -95,7 +95,11 @@ export async function handleRegister(formData: FormData) {
         });
 
         if (existingUser) {
-            return { error: 'User already exists' };
+            return {
+                error: existingUser.password
+                    ? 'User already exists. Sign in instead.'
+                    : 'This email already has an account via GitHub. Sign in with GitHub instead.',
+            };
         }
 
         // Get site settings for email verification requirement

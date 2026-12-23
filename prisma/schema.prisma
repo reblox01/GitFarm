@@ -19,6 +19,10 @@ model User {
   email             String    @unique
   password          String? // For email/password auth
   name              String?
+  // Required by the Auth.js Prisma adapter: OAuth providers write the
+  // profile picture to `image`. Without this field, creating a user from
+  // a GitHub sign-up fails. avatarUrl is kept for existing UI queries.
+  image             String?
   avatarUrl         String?
   role              Role      @default(USER)
   credits           Int       @default(0)

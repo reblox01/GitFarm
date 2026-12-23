@@ -22,6 +22,7 @@ import {
 export function GitHubIntegration({ userId }: { userId: string }) {
     const [loading, setLoading] = useState(false);
     const [connected, setConnected] = useState(false);
+    const [tokenInvalid, setTokenInvalid] = useState(false);
     const [username, setUsername] = useState<string | null>(null);
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
     const [checking, setChecking] = useState(true);
@@ -31,6 +32,7 @@ export function GitHubIntegration({ userId }: { userId: string }) {
             const response = await fetch('/api/github/status');
             const data = await response.json();
             setConnected(data.connected);
+            setTokenInvalid(data.reason === 'token_invalid');
             setUsername(data.username);
             setAvatarUrl(data.avatarUrl);
         } catch (error) {
@@ -131,7 +133,11 @@ export function GitHubIntegration({ userId }: { userId: string }) {
                                 )}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                                {connected ? 'Connected' : 'Not connected'}
+                                {connected
+                                    ? 'Connected'
+                                    : tokenInvalid
+                                        ? 'Connection expired or revoked. Reconnect to restore access.'
+                                        : 'Not connected'}
                             </p>
                         </div>
                     </div>
@@ -164,7 +170,7 @@ export function GitHubIntegration({ userId }: { userId: string }) {
                     ) : (
                         <Button onClick={handleConnect} disabled={loading}>
                             <Github className="mr-2 h-4 w-4" />
-                            Connect GitHub
+                            {tokenInvalid ? 'Reconnect GitHub' : 'Connect GitHub'}
                         </Button>
                     )}
                 </div>

@@ -54,6 +54,11 @@ export const authConfig: NextAuthConfig = {
             // Auth.js rejects them with OAuthAccountNotLinked. GitHub only
             // returns verified primary emails for the user:email scope.
             allowDangerousEmailAccountLinking: true,
+            // GitHub sends an `iss` parameter on OAuth callbacks (RFC 9207).
+            // Without an explicit issuer, Auth.js validates it against the
+            // placeholder https://authjs.dev and every GitHub sign-in fails
+            // with CallbackRouteError / error=Configuration.
+            issuer: 'https://github.com/login/oauth',
             authorization: {
                 params: {
                     scope: 'repo user:email read:user',
